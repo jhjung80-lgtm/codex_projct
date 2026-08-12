@@ -48,21 +48,61 @@ OWNER_BY_AREA = {
 
 
 def classify_issue(issue):
-    """STARTER STUB - intentionally incomplete.
+    """Classify one issue using the practice1 acceptance rules."""
+    area = issue.get("area")
+    severity = issue.get("severity")
+    repro_rate = issue.get("reproRate", 0)
+    impact_scope = issue.get("impactScope")
 
-    Backend Agent (practice1_backend, branch backend-branch) must implement
-    the full rules described
-    in tasks/acceptance.json so that scripts/check_api.py passes.
-    Right now every issue is forced to P2 with the minimum fields, so the
-    API check is expected to FAIL until this function is completed.
-    """
+    # P0 rules take precedence over P1 rules when conditions overlap.
+    system_high = severity == "High" and impact_scope in ("System", "Multi-device")
+    critical_repro = repro_rate >= 70 and area in CRITICAL_AREAS
+    if system_high or critical_repro:
+        priority = "P0"
+    elif severity == "Medium" or repro_rate >= 40 or impact_scope == "App-wide":
+        priority = "P1"
+    else:
+        priority = "P2"
+
+    required_tests = ["Smoke"]
+    if priority in ("P0", "P1"):
+        required_tests.append("Regression")
+    if impact_scope == "Multi-device":
+        required_tests.append("Device Matrix")
+    area_test = {
+        "Camera": "Camera Smoke",
+        "Battery": "Battery Drain",
+        "Connectivity": "Reconnect",
+        "Foldable UX": "Foldable Layout",
+    }.get(area)
+    if area_test and area_test not in required_tests:
+        required_tests.append(area_test)
+
+    owner_review = priority == "P0" or (
+        priority == "P1" and area in CRITICAL_AREAS
+    )
+    reasons = []
+    if system_high:
+        reasons.append("High severity with System or Multi-device impact")
+    if critical_repro:
+        reasons.append("Repro rate >= 70 in a critical area")
+    if not reasons and priority == "P1":
+        if severity == "Medium":
+            reasons.append("Medium severity")
+        if repro_rate >= 40:
+            reasons.append("Repro rate >= 40")
+        if impact_scope == "App-wide":
+            reasons.append("App-wide impact")
+    if priority == "P2":
+        reasons.append("No P0 or P1 rule matched")
+
     return {
         "id": issue.get("id"),
-        "priority": "P2",
-        "requiredTests": ["Smoke"],
-        "ownerReview": False,
-        "owner": "",
-        "reasons": ["TODO: classify_issue is not implemented yet"],
+        "priority": priority,
+        "requiredTests": required_tests,
+        "ownerReview": owner_review,
+        "owner": OWNER_BY_AREA.get(area, ""),
+        "reasons": reasons,
     }
 
 
