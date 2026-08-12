@@ -1,0 +1,11 @@
+{
+  "status": "pending",
+  "recommendation": "approve_candidate",
+  "mergeCommit": "3e8bb50b405301aa3cc68aa914387cabc30f7262",
+  "checks": {
+    "check_api": "PASS",
+    "check_dom": "PASS",
+    "audit": "PASS"
+  },
+  "implementationRisk": "LOW"
+}
